@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Fake Job Detector</title>
+
+    <!-- Favicon -->
+    <link rel="icon" href="{{ url_for('static', filename='cross.png') }}">
+
+    <!-- Particle Library -->
+    <script src="https://cdn.jsdelivr.net/npm/particles.js"></script>
+
+    <style>
+        #particles-js {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            top: 0;
+            left: 0;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "Poppins", sans-serif;
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+        }
+
+        .container {
+            width: 500px;
+            padding: 30px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(15px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+            animation: fadeIn 0.7s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .logo {
+            display: block;
+            margin: 0 auto 10px;
+            width: 70px;
+            height: 70px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 140px;
+            padding: 15px;
+            border-radius: 12px;
+            border: none;
+            outline: none;
+            resize: none;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            font-size: 14px;
+            transition: 0.3s;
+        }
+
+        textarea:focus {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 12px;
+            background: #ffde59;
+            color: #000;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #ffe88b;
+        }
+
+        .result-box {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 16px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            animation: popIn 0.5s ease-out;
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.75); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .real {
+            background: rgba(0,255,0,0.2);
+            border: 2px solid #00ff37;
+        }
+
+        .fake {
+            background: rgba(255,0,0,0.2);
+            border: 2px solid #ff3b3b;
+        }
+
+        .loader {
+            display: none;
+            border: 4px solid rgba(255,255,255,0.2);
+            border-left-color: #fff;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            margin: 15px auto;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .debug-panel {
+            background: rgba(255,255,255,0.14);
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .debug-toggle {
+            margin-top: 15px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: underline;
+        }
+    </style>
+
+    <script>
+        function showLoader() {
+            document.getElementById("loader").style.display = "block";
+        }
+
+        function toggleDebug() {
+            var panel = document.getElementById("debug-panel");
+            panel.style.display = (panel.style.display === "block") ? "none" : "block";
+        }
+    </script>
+</head>
+
+<body>
+
+    <!-- Particle Background -->
+    <div id="particles-js"></div>
+
+    <div class="container">
+
+        <img src="{{ url_for('static', filename='job.jpg') }}" class="logo">
+        <h2>Fake Job Detector</h2>
+
+        <form method="POST" action="/predict" onsubmit="showLoader()">
+            <textarea name="jobtext" placeholder="Paste the job description here...">{{ text }}</textarea>
+            <button type="submit">Analyze Job</button>
+        </form>
+
+        <div id="loader" class="loader"></div>
+
+        {% if prediction %}
+        <div class="result-box {% if 'REAL' in prediction %}real{% else %}fake{% endif %}">
+            {{ prediction }}
+        </div>
+        {% endif %}
+
+        <div class="debug-toggle" onclick="toggleDebug()">Show/Hide Debug Info</div>
+
+        {% if debug %}
+        <div id="debug-panel" class="debug-panel">
+            <h3>Debug Data</h3>
+            <p><b>Input Text:</b> {{ debug.input_text }}</p>
+            <p><b>Predicted Label:</b> {{ debug.predicted_label }}</p>
+            <p><b>Result:</b> {{ debug.result_text }}</p>
+            <p><b>Confidence:</b> {{ debug.confidence }}</p>
+            <p><b>Raw Probabilities:</b></p>
+            <pre>{{ debug.raw_probabilities }}</pre>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Particles Config -->
+    <script>
+        particlesJS("particles-js", {
+            particles: {
+                number: { value: 110, density: { enable: true, value_area: 900 } },
+                color: { value: ["#ffffff", "#ffcffd", "#b4e1ff", "#d5baff"] },
+                shape: { type: "circle" },
+                opacity: {
+                    value: 0.8,
+                    random: true,
+                    anim: { enable: true, speed: 0.8, opacity_min: 0.2 }
+                },
+                size: {
+                    value: 4,
+                    random: true,
+                    anim: { enable: true, speed: 2, size_min: 0.3 }
+                },
+                line_linked: {
+                    enable: true,
+                    distance: 160,
+                    color: "#ffffff",
+                    opacity: 0.3,
+                    width: 1
+                },
+                move: {
+                    enable: true,
+                    speed: 1.2,
+                    random: true,
+                    out_mode: "out"
+                }
+            },
+            interactivity: {
+                detect_on: "canvas",
+                events: {
+                    onhover: { enable: true, mode: "grab" },
+                    onclick: { enable: true, mode: "repulse" },
+                },
+                modes: {
+                    grab: { distance: 180, line_linked: { opacity: 0.5 } },
+                    repulse: { distance: 150, duration: 0.4 }
+                }
+            },
+            retina_detect: true
+        });
+    </script>
+
+</body>
+</html>

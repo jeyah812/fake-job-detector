@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.env
+.vscode/
+*.pkl   # optionally remove this line if you WILL commit the model files
+*.sqlite3
+instance/
+*.egg-info/
+.DS_Store
